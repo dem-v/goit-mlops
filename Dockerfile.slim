@@ -1,0 +1,74 @@
+# =============================================================================
+# Dockerfile.slim — Slim multi-stage image for MobileNetV2 inference
+#
+# Stage 1 (builder): installs all Python deps into an isolated venv
+# Stage 2 (runtime): copies only the venv + app files into python:3.9-slim
+#                    — no apt, no build tools, no pip in the final layer
+#
+# Key optimisations:
+#   • CPU-only PyTorch wheel  (~800 MB vs ~2 GB for CUDA)
+#   • python:3.9-slim base   (Debian minimal, ~45 MB)
+#   • Single COPY of pre-built venv (no pip install at runtime)
+#
+# Build:
+#   docker build -f Dockerfile.slim -t ml-slim .
+#
+# Run:
+#   docker run --rm -v $(pwd):/data ml-slim /data/cat.jpg
+# =============================================================================
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Stage 1 — Builder
+# Full Python image; installs packages into /venv
+# ─────────────────────────────────────────────────────────────────────────────
+FROM python:3.9 AS builder
+
+# Create an isolated virtual environment so Stage 2 gets a clean copy
+RUN python -m venv /venv
+ENV PATH="/venv/bin:$PATH"
+
+# CPU-only PyTorch wheel (~370 MB compressed vs ~750 MB for default CUDA build)
+# Using --index-url keeps the CUDA variants out of the resolution graph entirely
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir "numpy<2" && \
+    pip install --no-cache-dir \
+        --index-url https://download.pytorch.org/whl/cpu \
+        torch==2.2.2 \
+        torchvision==0.17.2 && \
+    pip install --no-cache-dir \
+        pillow==10.3.0
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Stage 2 — Runtime
+# Minimal Debian-slim base; NO apt-get, NO pip, NO build tools
+# ─────────────────────────────────────────────────────────────────────────────
+FROM python:3.9-slim AS runtime
+
+LABEL maintainer="mlops-course"
+LABEL description="Slim ML inference image — MobileNetV2 TorchScript (multi-stage)"
+
+# Copy only the pre-built virtual environment from Stage 1
+COPY --from=builder /venv /venv
+
+# Activate the venv for all subsequent commands
+ENV PATH="/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    # Prevent torch from looking for CUDA at startup
+    CUDA_VISIBLE_DEVICES=""
+
+# ── Application files ─────────────────────────────────────────────────────────
+WORKDIR /app
+
+COPY mobilenet_v2.pt        ./mobilenet_v2.pt
+COPY imagenet_classes.txt   ./imagenet_classes.txt
+COPY inference.py           ./inference.py
+
+# ── Non-root user for security ────────────────────────────────────────────────
+RUN useradd --no-create-home --shell /bin/false appuser && \
+    chown -R appuser:appuser /app
+USER appuser
+
+# Accepts image path as first argument, e.g.:
+#   docker run --rm -v $(pwd):/data ml-slim /data/cat.jpg
+ENTRYPOINT ["python", "inference.py"]
+CMD ["--help"]

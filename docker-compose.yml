@@ -1,0 +1,31 @@
+version: "3.9"
+
+# =============================================================================
+# Builds both fat and slim inference images.
+# Usage:
+#   docker compose build               # build both
+#   docker compose run fat /data/cat.jpg
+#   docker compose run slim /data/cat.jpg
+# =============================================================================
+
+services:
+
+  fat:
+    build:
+      context: .
+      dockerfile: Dockerfile.fat
+    image: ml-fat
+    volumes:
+      - .:/data
+    # Override entrypoint to pass image path:
+    #   docker compose run fat /data/cat.jpg
+
+  slim:
+    build:
+      context: .
+      dockerfile: Dockerfile.slim
+    image: ml-slim
+    volumes:
+      - .:/data
+    # Override entrypoint to pass image path:
+    #   docker compose run slim /data/cat.jpg
