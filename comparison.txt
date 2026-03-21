@@ -1,0 +1,164 @@
+============================================================
+  Docker Image Comparison: ml-fat vs ml-slim
+  Model: MobileNetV2 (TorchScript) — ImageNet Top-3 Inference
+============================================================
+
+------------------------------------------------------------
+1. IMAGE SIZE
+------------------------------------------------------------
+
+  REPOSITORY   TAG       SIZE
+  ml-fat       latest    6.59GB
+  ml-slim      latest    1.03GB 
+
+  Difference:  5.56GB
+  Reduction:   84.4%
+
+------------------------------------------------------------
+2. LAYER COUNT
+------------------------------------------------------------
+
+  ml-fat  layers: <fill: docker history ml-fat  | wc -l>
+  ml-slim layers: <fill: docker history ml-slim | wc -l>
+
+  Fat layers breakdown (largest first):
+    5.18GB  RUN /bin/sh -c pip install --no-cache-dir --…
+    656MB   RUN /bin/sh -c set -ex;  apt-get update;  ap…
+    299MB   RUN /bin/sh -c apt-get update && apt-get ins…
+    185MB   RUN /bin/sh -c set -eux;  apt-get update;  a…
+    120MB   # debian.sh --arch 'amd64' out/ 'trixie' '@1…
+    60.2MB  RUN /bin/sh -c set -eux;  apt-get update;  a…
+    53.5MB  RUN /bin/sh -c set -eux;   wget -O python.ta…
+    17.9MB  RUN /bin/sh -c set -eux;  apt-get update;  a…
+    14.5MB  COPY mobilenet_v2.pt ./mobilenet_v2.pt # bui…
+    10.5kB  COPY imagenet_classes.txt ./imagenet_classes…
+    5.1kB   COPY inference.py ./inference.py # buildkit
+    36B     RUN /bin/sh -c set -eux;  for src in idle3 p…
+    0B      WORKDIR /app
+    0B      LABEL maintainer=mlops-course
+    0B      LABEL description=Fat ML inference image — M…
+    0B      ENV PYTHON_VERSION=3.9.25
+    0B      ENV PYTHON_SHA256=00e07d7c0f2f0cc002432d1ee8…
+    0B      ENV PYTHONUNBUFFERED=1
+    0B      ENV PATH=/usr/local/bin:/usr/local/sbin:/usr…
+    0B      ENV LANG=C.UTF-8
+    0B      ENV GPG_KEY=E3FF2839C048B25C084DEBE9B26995E3…
+    0B      ENTRYPOINT ["python" "inference.py"]
+    0B      CMD ["python3"]
+    0B      CMD ["--help"]
+
+  Slim layers breakdown (largest first):
+    879MB   COPY /venv /venv # buildkit
+    78.6MB  # debian.sh --arch 'amd64' out/ 'trixie' '@1…
+    39.5MB  RUN /bin/sh -c set -eux;   savedAptMark="$(a…
+    14.6MB  RUN /bin/sh -c useradd --no-create-home --sh…
+    14.5MB  COPY mobilenet_v2.pt ./mobilenet_v2.pt # bui…
+    3.81MB  RUN /bin/sh -c set -eux;  apt-get update;  a…
+    10.5kB  COPY imagenet_classes.txt ./imagenet_classes…
+    5.1kB   COPY inference.py ./inference.py # buildkit
+    36B     RUN /bin/sh -c set -eux;  for src in idle3 p…
+    0B      WORKDIR /app
+    0B      USER appuser
+    0B      LABEL maintainer=mlops-course
+    0B      LABEL description=Slim ML inference image — …
+    0B      ENV PYTHON_VERSION=3.9.25
+    0B      ENV PYTHON_SHA256=00e07d7c0f2f0cc002432d1ee8…
+    0B      ENV PATH=/venv/bin:/usr/local/bin:/usr/local…
+    0B      ENV PATH=/usr/local/bin:/usr/local/sbin:/usr…
+    0B      ENV LANG=C.UTF-8
+    0B      ENV GPG_KEY=E3FF2839C048B25C084DEBE9B26995E3…
+    0B      ENTRYPOINT ["python" "inference.py"]
+    0B      CMD ["python3"]
+    0B      CMD ["--help"]
+
+------------------------------------------------------------
+3. INFERENCE OUTPUT (same result on both — model is identical)
+------------------------------------------------------------
+
+  Image used: cat.jpg
+
+  ml-fat output:
+    Rank   Class                                    Confidence
+    ------------------------------------------------------------
+    #1     lynx                                           7.86%
+    #2     tabby                                          3.03%
+    #3     tiger cat                                      2.77%
+
+  ml-slim output:
+    Rank   Class                                    Confidence
+    ------------------------------------------------------------
+    #1     lynx                                           7.86%
+    #2     tabby                                          3.03%
+    #3     tiger cat                                      2.77%
+
+  Results identical: YES 
+
+------------------------------------------------------------
+4. UNNECESSARY TOOLS PRESENT
+------------------------------------------------------------
+
+  Tool          ml-fat      ml-slim
+  ----------    --------    --------
+  vim           YES         NO
+  git           YES         NO
+  curl          YES         NO
+  wget          YES         NO
+  htop          YES         NO
+  build-essential YES       NO
+  pip (CLI)     YES         NO  (venv only, not on PATH outside venv)
+  apt/dpkg      YES         YES (slim base still has dpkg)
+
+  Total dpkg packages:
+    ml-fat:   508
+    ml-slim:  92
+
+------------------------------------------------------------
+5. SECURITY POSTURE
+------------------------------------------------------------
+
+  Feature               ml-fat      ml-slim
+  -------------------   --------    --------
+  Runs as root          YES         NO (appuser)
+  Attack surface        Large       Minimal
+  Build tools present   YES         NO
+  Shell available       YES         YES (python:3.9-slim has bash)
+
+------------------------------------------------------------
+6. OPTIMIZATION SUGGESTIONS
+------------------------------------------------------------
+
+  Applied in ml-slim:
+  [x] Multi-stage build — build tools stay only in Stage 1
+  [x] CPU-only PyTorch wheel (--index-url whl/cpu) — cuts ~400 MB vs CUDA
+  [x] python:3.9-slim base instead of python:3.9 — saves ~200 MB
+  [x] Non-root user (appuser) — reduces attack surface
+  [x] numpy<2 pinned — avoids ABI incompatibility with torch 2.2.x
+
+  Further optimizations (not yet applied):
+  [ ] Use python:3.9-alpine — Alpine Linux base is ~5 MB vs ~45 MB for slim,
+      but requires musl libc and manual wheel compilation for torch (complex).
+  [ ] Strip torch — remove unused CUDA stubs even from CPU wheel:
+        find /venv -name "*.so" | xargs strip --strip-unneeded
+      Saves ~50-100 MB with no runtime impact for CPU inference.
+  [ ] Use ONNX Runtime instead of PyTorch for inference-only:
+        pip install onnxruntime  (~10 MB vs ~700 MB for torch+torchvision)
+      Export model once: torch.onnx.export(...) → run with ort.InferenceSession
+  [ ] Use torchvision.io instead of Pillow — removes one dependency.
+  [ ] Squash final image layers with --squash (experimental Docker flag)
+      or use docker-slim tool to auto-minify the image.
+  [ ] Add .dockerignore to exclude __pycache__, *.pyc, .git from build context.
+
+------------------------------------------------------------
+7. CONCLUSION
+------------------------------------------------------------
+
+  ml-fat is suitable for: development, debugging, experimentation
+    — all tools available, easy to shell in and inspect
+
+  ml-slim is suitable for: production, CI/CD, edge deployment
+    — minimal surface, non-root, CPU-optimised wheel
+
+  Recommended next step: export MobileNetV2 to ONNX and run with
+  onnxruntime in a python:3.9-slim image to reach ~200 MB total.
+
+============================================================

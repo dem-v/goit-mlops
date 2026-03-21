@@ -1,0 +1,59 @@
+# =============================================================================
+# Dockerfile.fat — "Fat" image for MobileNetV2 inference
+# Base: python:3.9 (full Debian-based image)
+# Expected size: >1 GB (PyTorch full wheel + system packages)
+#
+# Build:
+#   docker build -f Dockerfile.fat -t ml-fat .
+#
+# Run:
+#   docker run --rm -v $(pwd):/data ml-fat /data/cat.jpg
+# =============================================================================
+
+FROM python:3.9
+
+LABEL maintainer="mlops-course"
+LABEL description="Fat ML inference image — MobileNetV2 TorchScript"
+
+# ── 1. System dependencies ────────────────────────────────────────────────────
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libjpeg-dev \
+        libpng-dev \
+        libtiff-dev \
+        libwebp-dev \
+        libgl1 \
+        libglib2.0-0 \
+        libsm6 \
+        libxext6 \
+        libxrender1 \
+        wget \
+        curl \
+        git \
+        vim \
+        htop \
+        build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── 2. Python dependencies (full CPU torch — the "fat" part) ─────────────────
+# Installing the full torch wheel intentionally keeps the image large
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir \
+        "numpy<2" \
+        torch==2.2.2 \
+        torchvision==0.17.2 \
+        pillow==10.3.0
+
+# ── 3. Application files ──────────────────────────────────────────────────────
+WORKDIR /app
+
+COPY mobilenet_v2.pt        ./mobilenet_v2.pt
+COPY imagenet_classes.txt   ./imagenet_classes.txt
+COPY inference.py           ./inference.py
+
+# ── 4. Metadata ───────────────────────────────────────────────────────────────
+ENV PYTHONUNBUFFERED=1
+
+# Accepts image path as first argument, e.g.:
+#   docker run --rm -v $(pwd):/data ml-fat /data/cat.jpg
+ENTRYPOINT ["python", "inference.py"]
+CMD ["--help"]
