@@ -16,6 +16,9 @@ override.tf.json
 **/awscliv2.zip
 **/aws/
 
+# Zip files
+*.zip
+
 # AWS credentials — never commit
 .aws/
 

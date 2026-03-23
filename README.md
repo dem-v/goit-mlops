@@ -23,3 +23,16 @@ docker build -f Dockerfile.slim -t ml-slim .
 docker run --rm -v $(pwd):/data ml-fat  /data/your_image.jpg
 docker run --rm -v $(pwd):/data ml-slim /data/your_image.jpg
 ```
+
+---
+
+## AWS Infrastructure (Terraform + GitOps)
+
+The `eks-vpc-cluster/` directory contains Terraform code to provision:
+- S3 backend for remote state (`storage/`)
+- VPC with public/private subnets across 2 AZs
+- EKS cluster (Kubernetes 1.31) with 2 managed node groups (t3.micro)
+- ArgoCD deployed via Helm, watching the `goit-argo` GitOps repository
+
+See [`eks-vpc-cluster/README.md`](eks-vpc-cluster/README.md) for the full deploy guide,
+known issues, and destroy order.
