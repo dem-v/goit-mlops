@@ -66,3 +66,32 @@ resource "kubernetes_manifest" "namespaces_appset" {
  }
  depends_on = [helm_release.argo]
 }
+
+resource "kubernetes_manifest" "apps_app" {
+ manifest = {
+  apiVersion = "argoproj.io/v1alpha1"
+  kind    = "Application"
+  metadata = {
+   name      = "apps"
+   namespace = var.argocd_namespace
+  }
+  spec = {
+   project = "default"
+   source = {
+    repoURL        = var.app_repo_url
+    targetRevision = var.app_repo_branch
+    path           = "apps"
+    directory      = { recurse = false }
+   }
+   destination = {
+    server    = "https://kubernetes.default.svc"
+    namespace = var.argocd_namespace
+   }
+   syncPolicy = {
+    automated   = { prune = true, selfHeal = true }
+    syncOptions = ["CreateNamespace=true"]
+   }
+  }
+ }
+ depends_on = [helm_release.argo]
+}

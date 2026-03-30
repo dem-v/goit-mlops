@@ -30,6 +30,10 @@ __pycache__/
 venv/
 *.egg-info/
 
+# MLflow experiments
+mlops-experiments/.env
+mlops-experiments/create_bucket.py
+
 # Docker
 *.log
 
