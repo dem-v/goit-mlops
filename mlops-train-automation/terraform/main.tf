@@ -58,9 +58,20 @@ resource "aws_iam_role" "stepfunction_exec" {
  assume_role_policy = data.aws_iam_policy_document.stepfunction_trust.json
 }
 
-resource "aws_iam_role_policy_attachment" "stepfunction_policy" {
- role    = aws_iam_role.stepfunction_exec.name
- policy_arn = "arn:aws:iam::aws:policy/AWSLambdaRole"
+resource "aws_iam_role_policy" "stepfunction_lambda_invoke" {
+  name = "stepfunction_lambda_invoke"
+  role = aws_iam_role.stepfunction_exec.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "lambda:InvokeFunction"
+      Resource = [
+        aws_lambda_function.validate.arn,
+        aws_lambda_function.log_metrics.arn
+      ]
+    }]
+  })
 }
 
 resource "aws_sfn_state_machine" "mlops_pipeline" {

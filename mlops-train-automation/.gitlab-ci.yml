@@ -9,7 +9,4 @@ train-model:
   variables:
     AWS_DEFAULT_REGION: "us-east-1"
   script:
-    - aws stepfunctions start-execution
-      --state-machine-arn "$STATE_MACHINE_ARN"
-      --name "train-$(date +%s)"
-      --input "{\"source\":\"gitlab-ci\",\"commit\":\"$CI_COMMIT_SHORT_SHA\"}"
+    - aws stepfunctions start-execution --state-machine-arn "$STATE_MACHINE_ARN" --name "train-$(date +%s)" --input "{\"source\":\"gitlab-ci\",\"commit\":\"$CI_COMMIT_SHORT_SHA\"}"
