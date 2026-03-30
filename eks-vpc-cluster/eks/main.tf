@@ -21,58 +21,21 @@ module "eks" {
       configuration_values = jsonencode({ replicaCount = 1 })
     }
     kube-proxy = {}
-    vpc-cni    = {
-      configuration_values = jsonencode({
-        env = {
-          ENABLE_PREFIX_DELEGATION = "true"
-          WARM_PREFIX_TARGET       = "1"
-        }
-      })
-    }
+    vpc-cni    = {}
   }
 
   eks_managed_node_groups = {
     node_group_1 = {
-      instance_types = ["t3.micro"]
+      instance_types = ["m7i-flex.large"]
       min_size       = 1
       max_size       = 2
       desired_size   = 1
-
-      cloudinit_pre_nodeadm = [
-        {
-          content_type = "application/node.eks.aws"
-          content      = <<-EOT
-            ---
-            apiVersion: node.eks.aws/v1alpha1
-            kind: NodeConfig
-            spec:
-              kubelet:
-                config:
-                  maxPods: 17
-          EOT
-        }
-      ]
     }
     node_group_2 = {
-      instance_types = ["t3.micro"]
+      instance_types = ["m7i-flex.large"]
       min_size       = 1
       max_size       = 2
       desired_size   = 1
-
-      cloudinit_pre_nodeadm = [
-        {
-          content_type = "application/node.eks.aws"
-          content      = <<-EOT
-            ---
-            apiVersion: node.eks.aws/v1alpha1
-            kind: NodeConfig
-            spec:
-              kubelet:
-                config:
-                  maxPods: 17
-          EOT
-        }
-      ]
     }
   }
 
