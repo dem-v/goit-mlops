@@ -3,7 +3,7 @@ replicaCount: 1
 image:
   repository: registry.gitlab.com/dem-v-group/dem-v-project/aiops-inference
   pullPolicy: Always
-  tag: "latest"
+  tag: latest
 
 imagePullSecrets: []
 
