@@ -5,7 +5,8 @@ image:
   pullPolicy: Always
   tag: latest
 
-imagePullSecrets: []
+imagePullSecrets:
+  - name: gitlab-registry
 
 service:
   type: ClusterIP
