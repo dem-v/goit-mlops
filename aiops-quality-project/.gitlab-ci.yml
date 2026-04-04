@@ -34,11 +34,5 @@ build-and-push:
     docker build -t "$CI_REGISTRY_IMAGE/aiops-inference:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/aiops-inference:latest" aiops-quality-project/
     docker push "$CI_REGISTRY_IMAGE/aiops-inference:$CI_COMMIT_SHORT_SHA"
     docker push "$CI_REGISTRY_IMAGE/aiops-inference:latest"
-    apk add --no-cache git
-    sed -i "s/tag:.*/tag: $CI_COMMIT_SHORT_SHA/" aiops-quality-project/helm/values.yaml
-    git config user.email "ci@gitlab.com"
-    git config user.name "GitLab CI"
-    git remote set-url origin "https://${DEPLOY_TOKEN_USER}:${DEPLOY_TOKEN_VALUE}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
-    git add aiops-quality-project/helm/values.yaml
-    git commit -m "ci: update aiops image tag to $CI_COMMIT_SHORT_SHA"
-    git push origin HEAD:$CI_COMMIT_REF_NAME
+    echo "Image pushed: $CI_REGISTRY_IMAGE/aiops-inference:$CI_COMMIT_SHORT_SHA"
+    echo "ArgoCD will use the latest tag with imagePullPolicy Always"
