@@ -1,5 +1,21 @@
 # AIOps Quality Project — Iris Inference Service with Drift Detection
 
+## Screenshots
+
+### ArgoCD — All Applications Synced & Healthy
+![ArgoCD](argo.png)
+
+### Prometheus — Drift Detection Metric
+![Prometheus](prom.png)
+
+### Grafana — AIOps Inference Service Dashboard
+![Grafana](graf.png)
+
+### API — Predict Response with Drift Detected
+![Predict with Drift](predict_drift.png)
+
+---
+
 ## Architecture Overview
 
 | Component | Role |
@@ -78,7 +94,7 @@ aiops-quality-project/.gitlab-ci.yml
 ### 4. Push to trigger the pipeline
 
 ```bash
-git push origin lesson-10-11
+git push origin final-project
 ```
 
 The pipeline will:
@@ -184,7 +200,7 @@ The dashboard shows:
 
 1. Go to your GitLab project → **CI/CD → Pipelines**
 2. Click **Run pipeline**
-3. Select branch `lesson-10-11`
+3. Select branch `final-project`
 4. Click **Run pipeline** — then manually trigger the `retrain-model` job
 
 The job will:
