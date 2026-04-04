@@ -38,7 +38,7 @@ build-and-push:
     sed -i "s/tag:.*/tag: $CI_COMMIT_SHORT_SHA/" aiops-quality-project/helm/values.yaml
     git config user.email "ci@gitlab.com"
     git config user.name "GitLab CI"
-    git remote set-url origin "https://oauth2:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    git remote set-url origin "https://${DEPLOY_TOKEN_USER}:${DEPLOY_TOKEN_VALUE}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
     git add aiops-quality-project/helm/values.yaml
     git commit -m "ci: update aiops image tag to $CI_COMMIT_SHORT_SHA"
     git push origin HEAD:$CI_COMMIT_REF_NAME
