@@ -1,0 +1,38 @@
+stages:
+  - retrain
+  - build
+
+retrain-model:
+  stage: retrain
+  image: python:3.10-slim
+  when: manual
+  script:
+    - cd aiops-quality-project
+    - pip install --quiet scikit-learn numpy alibi-detect joblib
+    - python model/train.py
+  artifacts:
+    paths:
+      - aiops-quality-project/model/model.pkl
+      - aiops-quality-project/model/reference_data.npy
+    expire_in: 1 hour
+
+build-and-push:
+  stage: build
+  image: docker:24
+  services:
+    - name: docker:24-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+  needs:
+    - job: retrain-model
+      optional: true
+  script: |
+    docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    docker build -t "$CI_REGISTRY_IMAGE/aiops-inference:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/aiops-inference:latest" aiops-quality-project/
+    docker push "$CI_REGISTRY_IMAGE/aiops-inference:$CI_COMMIT_SHORT_SHA"
+    docker push "$CI_REGISTRY_IMAGE/aiops-inference:latest"
+    echo "Image pushed: $CI_REGISTRY_IMAGE/aiops-inference:$CI_COMMIT_SHORT_SHA"
+    echo "ArgoCD will use the latest tag with imagePullPolicy Always"
