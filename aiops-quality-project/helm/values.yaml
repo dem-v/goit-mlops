@@ -1,0 +1,25 @@
+replicaCount: 1
+
+image:
+  repository: registry.gitlab.com/dem-v-group/dem-v-project/aiops-inference
+  pullPolicy: Always
+  tag: "latest"
+
+imagePullSecrets: []
+
+service:
+  type: ClusterIP
+  port: 8000
+
+resources:
+  requests:
+    memory: 512Mi
+    cpu: 250m
+  limits:
+    memory: 1Gi
+    cpu: 500m
+
+serviceMonitor:
+  enabled: true
+  namespace: infra-tools
+  interval: 30s

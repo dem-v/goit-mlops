@@ -1,0 +1,14 @@
+- job_name: 'aiops-inference'
+  kubernetes_sd_configs:
+    - role: pod
+      namespaces:
+        names:
+          - application
+  relabel_configs:
+    - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+      action: keep
+      regex: aiops-inference
+    - source_labels: [__meta_kubernetes_pod_ip]
+      action: replace
+      target_label: __address__
+      replacement: $1:8000

@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+joblib
+numpy
+scikit-learn
+alibi-detect
+prometheus_fastapi_instrumentator
+pydantic
